@@ -198,7 +198,7 @@ Deno.test("silence transcripts (stock phrases, the vocabulary echoed) never reac
   // Real speech that is mostly vocabulary still has words between terms.
   assertEquals(isLikelySilenceTranscript("Creatine and whey.", prompt), false);
   assertEquals(
-    isLikelySilenceTranscript("Blasting two IR addys", prompt),
+    isLikelySilenceTranscript("Two scoops of whey before bed", prompt),
     false,
   );
 });

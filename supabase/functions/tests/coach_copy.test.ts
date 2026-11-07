@@ -189,9 +189,9 @@ Deno.test("medical words are allowed in a bubble only alongside a referral", () 
   );
 });
 
-Deno.test("in conversation he gets a real answer about drugs and doses", () => {
+Deno.test("in conversation he gets a real answer about doses", () => {
   const answer =
-    "Your 5 mg of Adderall is amphetamine: it pushes dopamine and norepinephrine out of the neuron instead of blocking adenosine like caffeine. Half-life is around 10 hours, so a morning dose is still in you at dinner, which is why appetite tanks.";
+    "Your 200 mg of caffeine blocks adenosine receptors, so the tired signal never lands. Half-life is around 5 hours, so a 3 pm coffee is still half there at 8, which is why your sleep gets lighter.";
   assertEquals(
     violationCode(answer, { mode: "chat_reply", longForm: true }),
     null,
