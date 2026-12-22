@@ -7,6 +7,7 @@ import {
   type Profanity,
 } from "./card_copy.ts";
 import {
+  AI_PROVIDER,
   type Anthropic,
   callClaudeStructured,
   CLAUDE_MODELS,
@@ -809,7 +810,8 @@ export async function researchNearbyFood(
       result = await callClaudeStructured({
         workload: "nearby_research",
         model: NEARBY_MODEL,
-        effort: NEARBY_EFFORT,
+        // Neon needs less thinking to answer inside this deadline.
+        effort: AI_PROVIDER === "gemini" ? "low" : NEARBY_EFFORT,
         system: systemBlocks([{ text: NEARBY_SYSTEM, cache: true }]),
         messages: [{
           role: "user",

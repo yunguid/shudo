@@ -7,6 +7,7 @@ import {
   type Profanity,
 } from "./card_copy.ts";
 import {
+  AI_PROVIDER,
   type Anthropic,
   callClaudeStructured,
   CLAUDE_MODELS,
@@ -876,7 +877,8 @@ export async function draftTrainingPlan(
         result = await callClaudeStructured({
           workload: "training_plan",
           model: TRAINING_PLAN_MODEL,
-          effort: TRAINING_PLAN_EFFORT,
+          // Neon needs less thinking to answer inside this deadline.
+          effort: AI_PROVIDER === "gemini" ? "medium" : TRAINING_PLAN_EFFORT,
           system: systemBlocks([{ text: TRAINING_PLAN_SYSTEM, cache: true }]),
           messages: [{
             role: "user",

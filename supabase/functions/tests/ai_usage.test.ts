@@ -62,6 +62,7 @@ Deno.test("every backend Claude model has a pinned price", () => {
     "claude-haiku-4-5",
     "claude-opus-5-5",
     "claude-sonnet-5-5",
+    "gemini-4-neon",
   ]);
 });
 
@@ -80,6 +81,7 @@ Deno.test("price table matches published per-MTok rates", () => {
     "claude-opus-5-5": [4, 20, 0.2, 5],
     "claude-fable-5-1": [10, 50, 0.25, 12.5],
     "claude-haiku-4-5": [1, 5, 0.1, 1.25],
+    "gemini-4-neon": [3, 15, 0.15, 0],
   });
   assertEquals(WEB_SEARCH_MICROS_PER_REQUEST, 10_000);
 });

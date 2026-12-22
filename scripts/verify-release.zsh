@@ -195,7 +195,7 @@ npx --yes deno@2.5.6 lint supabase/functions
 npx --yes deno@2.5.6 test --allow-env supabase/functions/tests
 npx --yes deno@2.5.6 check supabase/functions/**/*.ts
 npx --yes deno@2.5.6 check scripts/eval-nutrition.ts
-# Every AI workload is Anthropic; a stray OpenAI call or secret is a regression.
+# AI workloads run on Gemini or Anthropic (SHUDO_AI_PROVIDER); a stray OpenAI call or secret is a regression.
 # The one sanctioned exception: voice transcription (Luke prefers OpenAI's).
 if rg -n 'api\.openai\.com|OPENAI_API_KEY' supabase/functions scripts \
   --glob '!scripts/verify-release.zsh' \

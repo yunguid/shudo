@@ -1,5 +1,7 @@
 /** Live synthetic eval; no Supabase reads/writes or personal meal data.
  * ANTHROPIC_API_KEY=... deno run --allow-env --allow-net=api.anthropic.com scripts/eval-nutrition.ts
+ * On Gemini (search sources resolve on google.com and their own hosts):
+ * SHUDO_AI_PROVIDER=gemini GEMINI_API_KEY=... deno run --allow-env --allow-net scripts/eval-nutrition.ts
  * Prints only synthetic case IDs, numeric scores, and research flags.
  */
 import { analyzeMeal } from "../supabase/functions/_shared/entry_processor.ts";
@@ -115,7 +117,7 @@ for (const test of cases) {
         JSON.stringify({
           blocked: true,
           httpStatus: Number(status),
-          reason: "OpenAI credential rejected; no model results evaluated",
+          reason: "AI credential rejected; no model results evaluated",
         }),
       );
       Deno.exit(2);

@@ -116,10 +116,17 @@ file and receive standard Supabase URL/keys from the local runtime.
 Supabase Edge Function secrets:
 
 ```dotenv
+SHUDO_AI_PROVIDER=gemini
+GEMINI_API_KEY=...
 ANTHROPIC_API_KEY=...
+OPENAI_API_KEY=...
 SHUDO_CLEANUP_SECRET=...
 SHUDO_WEEKLY_SECRET=...
 ```
+
+`SHUDO_AI_PROVIDER=gemini` runs meals, workouts, the coach and every review on
+Gemini 4 Neon (`_shared/gemini.ts`). Set it to `anthropic` to go back to Claude;
+no redeploy is needed. Voice transcription uses OpenAI on both.
 
 Vercel server-only environment variables:
 

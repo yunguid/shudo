@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2.110.7";
 import { CLAUDE_MODELS, type ClaudeUsage } from "./claude.ts";
+import { GEMINI_MODEL } from "./gemini.ts";
 import { withTimeout } from "./http.ts";
 
 /// Bumped whenever a price below changes; stored on every ledger row so old
 /// rows keep their original basis.
-export const PRICING_VERSION = "2026-10-06";
+export const PRICING_VERSION = "2026-12-22";
 
 /// Mirrors private.ai_job_usage / private.ai_provider_calls operation checks.
 export const AI_OPERATIONS = [
@@ -61,10 +62,21 @@ export const CLAUDE_PRICES: Readonly<Record<string, ClaudePrice>> = {
     cacheReadCentsPerMTok: 10,
     cacheWriteCentsPerMTok: 125,
   },
+  // $3 / $15 per MTok (thinking included), cached input $0.15, no write fee.
+  [GEMINI_MODEL]: {
+    inputCentsPerMTok: 300,
+    outputCentsPerMTok: 1_500,
+    cacheReadCentsPerMTok: 15,
+    cacheWriteCentsPerMTok: 0,
+  },
 };
 
 /// Server web search: $10 per 1,000 searches = 10,000 micro-USD each.
 export const WEB_SEARCH_MICROS_PER_REQUEST = 10_000;
+
+/// Google Search grounding: $14 per 1,000 queries. The free monthly
+/// allowance is ignored, so the ledger errs high.
+export const GEMINI_SEARCH_MICROS_PER_REQUEST = 14_000;
 
 /// Upper bound accepted by private.ai_provider_calls ($100 per call).
 export const MAX_CALL_COST_MICROS = 100_000_000;
@@ -118,7 +130,10 @@ export function claudeCostMicros(usage: ClaudeUsage): number {
     tokenCount(usage.cacheReadTokens) * price.cacheReadCentsPerMTok +
     tokenCount(usage.cacheWriteTokens) * price.cacheWriteCentsPerMTok;
   const micros = Math.ceil(centMicros / 100) +
-    tokenCount(usage.webSearches, 1_000) * WEB_SEARCH_MICROS_PER_REQUEST;
+    tokenCount(usage.webSearches, 1_000) *
+      (usage.model === GEMINI_MODEL
+        ? GEMINI_SEARCH_MICROS_PER_REQUEST
+        : WEB_SEARCH_MICROS_PER_REQUEST);
   return Math.min(MAX_CALL_COST_MICROS, micros);
 }
 

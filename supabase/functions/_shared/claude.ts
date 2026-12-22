@@ -1,9 +1,17 @@
 import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
+import { geminiFetch } from "./gemini.ts";
 import { requiredEnv } from "./http.ts";
 
 export { Anthropic };
 
-/// Every Shudo AI workload runs on Anthropic. Model choice per workload lives
+/// "gemini" sends every workload below to Gemini 4 Neon through gemini.ts;
+/// unset (or anything else) uses Anthropic. Voice is separate: see
+/// transcription.ts.
+export const AI_PROVIDER = Deno.env.get("SHUDO_AI_PROVIDER") === "gemini"
+  ? "gemini"
+  : "anthropic";
+
+/// The Claude models behind each workload. Model choice per workload lives
 /// next to the workload; these are the only IDs the backend may use.
 export const CLAUDE_MODELS = {
   /// Everyday work: meal/workout analysis, chat replies, nearby-food research.
@@ -34,13 +42,31 @@ export type BetaTextBlockParam = Anthropic.Beta.BetaTextBlockParam;
 let sharedClient: Anthropic | null = null;
 
 export function claudeClient(): Anthropic {
-  sharedClient ??= new Anthropic({
+  if (sharedClient) return sharedClient;
+  if (AI_PROVIDER === "gemini") {
+    return sharedClient = geminiClient(requiredEnv("GEMINI_API_KEY"));
+  }
+  sharedClient = new Anthropic({
     apiKey: requiredEnv("ANTHROPIC_API_KEY"),
     // Callers own their deadlines and durable retries (leases, claims), so a
     // single SDK retry covers transient 429/5xx without blowing the budget.
     maxRetries: 1,
   });
   return sharedClient;
+}
+
+/** The same SDK client, answered by Gemini. */
+export function geminiClient(
+  apiKey: string,
+  fetcher?: typeof fetch,
+): Anthropic {
+  return new Anthropic({
+    apiKey: "unused",
+    maxRetries: 1,
+    fetch: geminiFetch({ apiKey, fetch: fetcher }) as unknown as NonNullable<
+      ConstructorParameters<typeof Anthropic>[0]
+    >["fetch"],
+  });
 }
 
 export class ClaudeRefusalError extends Error {
@@ -51,9 +77,10 @@ export class ClaudeRefusalError extends Error {
 
 export class ClaudeOutputError extends Error {}
 
-/// Shown verbatim to Luke when the Anthropic account can't pay for a call.
-export const CLAUDE_BILLING_MESSAGE =
-  "Claude is out of API credits. Add credits at console.anthropic.com (Settings → Billing), then try again.";
+/// Shown verbatim to Luke when the AI account can't pay for a call.
+export const CLAUDE_BILLING_MESSAGE = AI_PROVIDER === "gemini"
+  ? "Gemini is out of API credits. Add credits at aistudio.google.com (Billing), then try again."
+  : "Claude is out of API credits. Add credits at console.anthropic.com (Settings → Billing), then try again.";
 
 /** True when the API refused because the account has no usable credit. */
 export function isClaudeBillingError(error: unknown): boolean {
