@@ -123,7 +123,7 @@ struct RootView: View {
                     await MainActor.run { AuthSessionManager.shared.signOut() }
                 } else if profile == nil {
                     await MainActor.run {
-                        profileError = "Can’t reach Shudo right now."
+                        profileError = "Can’t connect right now."
                     }
                 }
                 // Keep the cached/default profile on transient network or server failure.

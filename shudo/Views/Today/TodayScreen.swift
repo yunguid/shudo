@@ -685,7 +685,7 @@ struct TodayScreen: View {
 
     private func interruptionLine(_ interruption: CoachTurnInterruption) -> some View {
         HStack(spacing: 8) {
-            Text("Shudo got cut off")
+            Text("There was an error.")
                 .font(Design.Typeface.text(.caption2))
                 .foregroundStyle(Design.Color.textTertiary)
             if interruption.retryable {

@@ -117,7 +117,7 @@ struct CoachSSEParserTests {
         let (events, _) = parseWhole(text)
         #expect(events == [
             .error(CoachStreamFailure(code: "model_overloaded", message: "Shudo’s swamped. Hit me again.", retryable: true)),
-            .error(CoachStreamFailure(code: "quota", message: "Shudo couldn’t answer that.", retryable: false)),
+            .error(CoachStreamFailure(code: "quota", message: "There was an error.", retryable: false)),
         ])
     }
 

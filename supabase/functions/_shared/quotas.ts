@@ -20,7 +20,7 @@ export function modelQuotaHttpError(error: unknown): HttpError | null {
   if (message.includes("project_ai_spend_exceeded")) {
     return new HttpError(
       429,
-      "Shudo’s AI budget for today is used up. Try again later.",
+      "The AI budget for today is used up. Try again later.",
     );
   }
   if (message.includes("activity_daily_quota_exceeded")) {

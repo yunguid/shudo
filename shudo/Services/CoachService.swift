@@ -56,11 +56,11 @@ enum CoachServiceError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .notAuthenticated: return "Sign in again to talk to Shudo."
+        case .notAuthenticated: return "Sign in again to continue."
         case .invalidRequest(let message): return message
-        case .invalidResponse: return "Shudo sent back something unexpected."
+        case .invalidResponse: return "There was an error. Try again."
         case .server(_, _, let message): return message
-        case .streamEndedEarly: return "The connection dropped before Shudo finished."
+        case .streamEndedEarly: return "The connection dropped. Try again."
         }
     }
 
@@ -288,7 +288,7 @@ struct CoachService: CoachServing {
             throw Self.serverError(
                 statusCode: http.statusCode,
                 data: body,
-                fallback: "Shudo couldn’t take that message."
+                fallback: "There was an error sending that. Try again."
             )
         }
 
@@ -415,7 +415,7 @@ struct CoachService: CoachServing {
                 query.append(URLQueryItem(name: "user_id", value: "eq.\(userId)"))
             }
             let request = try await restRequest("coach_messages", query: query)
-            let data = try await perform(request, fallback: "Couldn’t sync Shudo’s messages.")
+            let data = try await perform(request, fallback: "Couldn’t load messages.")
             let rows = try Self.parseMessages(data)
             for row in rows where seen.insert(row.id).inserted { all.append(row) }
             if rows.count < Self.pageSize { break }
@@ -485,7 +485,7 @@ struct CoachService: CoachServing {
         var urlRequest = functionRequest("coach_sync", jwt: jwt, timeout: 40)
         urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
         urlRequest.httpBody = try JSONEncoder().encode(request)
-        let data = try await perform(urlRequest, fallback: "Couldn’t reach Shudo.")
+        let data = try await perform(urlRequest, fallback: "Couldn’t connect. Try again.")
         guard let response = try? JSONDecoder().decode(CoachSyncResponse.self, from: data) else {
             throw CoachServiceError.invalidResponse
         }
@@ -637,7 +637,7 @@ struct CoachService: CoachServing {
         let rawMessage = (object?["error"] as? String) ?? (object?["message"] as? String)
         let message: String
         if statusCode == 401 || statusCode == 403 {
-            message = "Sign in again to talk to Shudo."
+            message = "Sign in again to continue."
         } else if let rawMessage, !rawMessage.isEmpty, rawMessage.count <= 240 {
             message = rawMessage
         } else {

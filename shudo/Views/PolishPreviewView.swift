@@ -208,7 +208,7 @@ struct PolishPreviewView: View {
         case .launch:
             LaunchStateView(
                 errorMessage: ProcessInfo.processInfo.arguments.contains("-shudoLaunchError")
-                    ? "Can’t reach Shudo right now." : nil,
+                    ? "Can’t connect right now." : nil,
                 onRetry: {},
                 onSignOut: {}
             )

@@ -281,7 +281,7 @@ struct CoachViewModelTests {
         service.setFetchDayError(URLError(.notConnectedToInternet))
         await vm.refresh()
         #expect(vm.messages.count == fixtures.count)
-        #expect(vm.errorMessage == "You’re offline. Shudo will get it when you’re back.")
+        #expect(vm.errorMessage == "You’re offline. It will send when you’re back.")
     }
 
     @Test func refreshSwitchesDays() async {
@@ -395,7 +395,7 @@ struct CoachViewModelTests {
         service.setActError(URLError(.timedOut))
         let failed = await vm.act(on: .goalChange(card, decision: .apply))
         #expect(!failed)
-        #expect(vm.errorMessage == "Shudo took too long to answer. Try again.")
+        #expect(vm.errorMessage == "That took too long. Try again.")
         #expect(vm.actionsInFlight.isEmpty)
 
         let succeeded = await vm.act(on: .goalChange(card, decision: .apply))

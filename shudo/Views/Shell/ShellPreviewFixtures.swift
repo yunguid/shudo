@@ -403,7 +403,7 @@ enum ShellPreviewFixtures {
             // Shudo, so the bubble shows Not sent · Retry; Retry goes through.
             service.enqueueOverride([
                 .pause(milliseconds: 600),
-                .fail(.server(statusCode: 503, code: nil, message: "Couldn’t reach Shudo.")),
+                .fail(.server(statusCode: 503, code: nil, message: "Couldn’t connect. Try again.")),
             ])
         }
         if options.contains("typing") {

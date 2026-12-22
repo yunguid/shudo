@@ -560,7 +560,7 @@ export async function processStoredEntry(
       await updateEntry(admin, entryId, userId, processingAttempt, {
         status: "failed",
         status_message: message === CLAUDE_BILLING_MESSAGE
-          ? "Claude is out of API credits — top up, then retry"
+          ? "Out of AI credits. Top up, then retry"
           : "Could not finish this meal",
         analysis_preview: null,
         error_message: message,

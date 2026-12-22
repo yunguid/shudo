@@ -487,7 +487,7 @@ enum VoiceCopy {
     static let recognizerFailed = "Voice couldn’t start. Try again or type it."
     static let transcribing = "Transcribing…"
     static let transcriptionOffline =
-        "Couldn’t reach Shudo to transcribe. Your recording is kept — retry when you’re online."
+        "Couldn’t connect to transcribe. Your recording is kept — retry when you’re online."
     static let transcriptionTimedOut =
         "Transcribing took too long. Your recording is kept — retry or discard it."
     static let transcriptionFailed = "Transcription failed. Your recording is kept — retry or discard it."

@@ -844,16 +844,16 @@ final class CoachViewModel: ObservableObject {
         if let urlError = error as? URLError {
             switch urlError.code {
             case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
-                return "You’re offline. Shudo will get it when you’re back."
+                return "You’re offline. It will send when you’re back."
             case .timedOut:
-                return "Shudo took too long to answer. Try again."
+                return "That took too long. Try again."
             default:
-                return "Couldn’t reach Shudo. Try again."
+                return "Couldn’t connect. Try again."
             }
         }
         if let error = error as? LocalizedError, let description = error.errorDescription {
             return description
         }
-        return "Couldn’t reach Shudo. Try again."
+        return "Couldn’t connect. Try again."
     }
 }

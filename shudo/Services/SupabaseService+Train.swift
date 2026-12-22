@@ -61,7 +61,7 @@ enum TrainServiceError: LocalizedError, Equatable {
         case .invalidRequest(let message): return message
         case .server(_, let message): return message
         case .invalidResponse: return "The server returned an unexpected response."
-        case .stillProcessing: return "Shudo is still reading that workout. Try again in a moment."
+        case .stillProcessing: return "That workout is still being read. Try again in a moment."
         }
     }
 }

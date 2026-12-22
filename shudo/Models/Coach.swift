@@ -1555,7 +1555,7 @@ extension CoachStreamEvent: Decodable {
         case "error":
             self = .error(CoachStreamFailure(
                 code: c.coachString(.code) ?? "error",
-                message: c.coachString(.message) ?? "Shudo couldn’t answer that.",
+                message: c.coachString(.message) ?? "There was an error.",
                 retryable: c.coachBool(.retryable) ?? false
             ))
         default:
