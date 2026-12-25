@@ -427,6 +427,7 @@ Deno.test("history renders as alternating text turns from yesterday on", () => {
       "draft_training_plan",
       "find_nearby_food",
       "get_day_state",
+      "get_recovery_trend",
       "get_weight_trend",
       "log_activity_text",
       "log_meal_text",

@@ -136,6 +136,8 @@ struct AccountView: View {
                     onSettingsChanged: hooks.onSettingsChanged
                 )
                 .id("settings.coach")
+                GarminHealthSetting(userID: profile.userId)
+                    .id("settings.garmin")
                 targetsGroup
                     .id("settings.targets")
                 accountGroup

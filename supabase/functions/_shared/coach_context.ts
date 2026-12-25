@@ -119,6 +119,105 @@ export type CoachCheckinRow = {
   updated_at: string | null;
 };
 
+export type CoachGarminState =
+  | "normal"
+  | "taxed"
+  | "depleted"
+  | "recovering"
+  | "stale";
+
+export const GARMIN_METRIC_COLUMNS =
+  "local_day,synced_at,source,worn_overnight,sleep_minutes,sleep_deep_minutes,sleep_rem_minutes,sleep_light_minutes,sleep_awake_minutes,sleep_score,sleep_midpoint_min,sleep_midpoint_drift_min,sleep_debt_3d_min,hrv_overnight_ms,hrv_baseline_30d_ms,hrv_mad_30d,hrv_low_streak_days,rhr_bpm,rhr_delta_14d_bpm,resp_median_brpm,resp_delta_14d_brpm,body_battery_peak,body_battery_low,stress_median,spo2_median,latest_hr_bpm,latest_hr_at,training_load_acute_7d,training_load_chronic_28d,training_acwr,state,flags,summary,raw_blob_count";
+
+export type CoachGarminMetricRow = {
+  user_id?: string;
+  local_day: string;
+  synced_at: string;
+  source: string;
+  worn_overnight: boolean | null;
+  sleep_minutes: number | string | null;
+  sleep_deep_minutes: number | string | null;
+  sleep_rem_minutes: number | string | null;
+  sleep_light_minutes: number | string | null;
+  sleep_awake_minutes: number | string | null;
+  sleep_score: number | string | null;
+  sleep_midpoint_min: number | string | null;
+  sleep_midpoint_drift_min: number | string | null;
+  sleep_debt_3d_min: number | string | null;
+  hrv_overnight_ms: number | string | null;
+  hrv_baseline_30d_ms: number | string | null;
+  hrv_mad_30d: number | string | null;
+  hrv_low_streak_days: number | string | null;
+  rhr_bpm: number | string | null;
+  rhr_delta_14d_bpm: number | string | null;
+  resp_median_brpm: number | string | null;
+  resp_delta_14d_brpm: number | string | null;
+  body_battery_peak: number | string | null;
+  body_battery_low: number | string | null;
+  stress_median: number | string | null;
+  spo2_median: number | string | null;
+  latest_hr_bpm: number | string | null;
+  latest_hr_at: string | null;
+  training_load_acute_7d: number | string | null;
+  training_load_chronic_28d: number | string | null;
+  training_acwr: number | string | null;
+  state: CoachGarminState;
+  flags: string[];
+  summary: string;
+  raw_blob_count: number | string;
+  updated_at?: string | null;
+};
+
+export type CoachBodySignal =
+  | {
+    state: "stale";
+    synced_min_ago: number;
+  }
+  | {
+    state: "normal";
+    synced_min_ago: number;
+    worn_overnight: boolean | null;
+    summary: string;
+    flags: [];
+  }
+  | {
+    state: Exclude<CoachGarminState, "stale">;
+    synced_min_ago: number;
+    worn_overnight: boolean | null;
+    sleep: {
+      minutes: number | null;
+      deep_minutes: number | null;
+      rem_minutes: number | null;
+      light_minutes: number | null;
+      awake_minutes: number | null;
+      score: number | null;
+      midpoint_min: number | null;
+      midpoint_drift_min: number | null;
+      debt_3d_min: number | null;
+    };
+    autonomic: {
+      hrv_overnight_ms: number | null;
+      hrv_baseline_30d_ms: number | null;
+      hrv_mad_30d: number | null;
+      hrv_low_streak_days: number | null;
+      rhr_bpm: number | null;
+      rhr_delta_14d_bpm: number | null;
+      resp_median_brpm: number | null;
+      resp_delta_14d_brpm: number | null;
+      body_battery_peak: number | null;
+      body_battery_low: number | null;
+      stress_median: number | null;
+      spo2_median: number | null;
+    };
+    training: {
+      load_acute_7d: number | null;
+      load_chronic_28d: number | null;
+      acwr: number | null;
+    };
+    flags: string[];
+    summary: string;
+  };
+
 export type CoachDigestRow = {
   local_day: string;
   headline: string;
@@ -199,6 +298,8 @@ export type CoachContext = {
   trainingPlan: TrainingPlanSummary | null;
   device: DeviceContext | null;
   weightTrend: WeightTrend;
+  /// Trailing 14 days of synced Garmin daily metrics, oldest first.
+  garminMetrics: CoachGarminMetricRow[];
 };
 
 export function numeric(value: unknown): number {
@@ -370,6 +471,7 @@ export async function loadCoachContext(
     planRows,
     deviceRows,
     userMessagesDesc,
+    garminMetrics,
   ] = await Promise.all([
     loadCoachMemory(admin, userId),
     requiredQuery<CoachMealRow[]>(
@@ -499,6 +601,17 @@ export async function loadCoachContext(
         .limit(8),
       [],
     ),
+    optionalQuery<CoachGarminMetricRow[]>(
+      "garmin_daily_metrics",
+      admin.from("garmin_daily_metrics")
+        .select(GARMIN_METRIC_COLUMNS)
+        .eq("user_id", userId)
+        .gte("local_day", addDays(localDay, -13))
+        .lte("local_day", localDay)
+        .order("local_day", { ascending: true })
+        .limit(14),
+      [],
+    ),
   ]);
   const recentActivities = [...activitiesDesc].reverse();
   const weekStart = addDays(localDay, -6);
@@ -613,6 +726,7 @@ export async function loadCoachContext(
       }
       : null,
     weightTrend: weightTrendOf(checkins, localDay),
+    garminMetrics,
   };
 }
 
@@ -662,11 +776,109 @@ function prsOf(details: Record<string, unknown> | null): unknown[] {
   return Array.isArray(details?.prs) ? details.prs.slice(0, 5) : [];
 }
 
+const BODY_TODAY_STALE_MINUTES = 6 * 60;
+const BODY_YESTERDAY_MAX_AGE_MINUTES = 18 * 60;
+
+/// Deterministic physiological recovery packet for the coached day. Returns
+/// null when no recent Garmin row exists, a stale stub when today's row is
+/// older than 6 hours (or marked stale), a compact stub on clean normal days,
+/// and the full sleep/autonomic/training packet whenever recovery is flagged
+/// or non-normal.
+export function buildBodySignal(context: CoachContext): CoachBodySignal | null {
+  const todayRow = context.garminMetrics.find((row) =>
+    row.local_day === context.localDay
+  );
+  const yesterdayRow = todayRow
+    ? undefined
+    : context.garminMetrics.find((row) =>
+      row.local_day === addDays(context.localDay, -1)
+    );
+  const row = todayRow ?? yesterdayRow;
+  if (!row) return null;
+
+  const syncedMs = Date.parse(row.synced_at);
+  if (!Number.isFinite(syncedMs)) return null;
+  const syncedMinAgo = Math.max(
+    0,
+    Math.round((context.now.getTime() - syncedMs) / 60_000),
+  );
+
+  if (todayRow) {
+    if (row.state === "stale" || syncedMinAgo > BODY_TODAY_STALE_MINUTES) {
+      return { state: "stale", synced_min_ago: syncedMinAgo };
+    }
+  } else {
+    if (
+      row.state === "stale" ||
+      syncedMinAgo > BODY_YESTERDAY_MAX_AGE_MINUTES
+    ) {
+      return null;
+    }
+  }
+  const state = row.state;
+
+  const flags = Array.isArray(row.flags)
+    ? row.flags.filter((flag): flag is string =>
+      typeof flag === "string" && flag.trim().length > 0
+    )
+    : [];
+  const summary = typeof row.summary === "string" ? row.summary.trim() : "";
+
+  if (state === "normal" && flags.length === 0) {
+    return {
+      state: "normal",
+      synced_min_ago: syncedMinAgo,
+      worn_overnight: row.worn_overnight ?? null,
+      summary,
+      flags: [],
+    };
+  }
+
+  return {
+    state,
+    synced_min_ago: syncedMinAgo,
+    worn_overnight: row.worn_overnight ?? null,
+    sleep: {
+      minutes: nullableNumber(row.sleep_minutes),
+      deep_minutes: nullableNumber(row.sleep_deep_minutes),
+      rem_minutes: nullableNumber(row.sleep_rem_minutes),
+      light_minutes: nullableNumber(row.sleep_light_minutes),
+      awake_minutes: nullableNumber(row.sleep_awake_minutes),
+      score: nullableNumber(row.sleep_score),
+      midpoint_min: nullableNumber(row.sleep_midpoint_min),
+      midpoint_drift_min: nullableNumber(row.sleep_midpoint_drift_min),
+      debt_3d_min: nullableNumber(row.sleep_debt_3d_min),
+    },
+    autonomic: {
+      hrv_overnight_ms: nullableNumber(row.hrv_overnight_ms),
+      hrv_baseline_30d_ms: nullableNumber(row.hrv_baseline_30d_ms),
+      hrv_mad_30d: nullableNumber(row.hrv_mad_30d),
+      hrv_low_streak_days: nullableNumber(row.hrv_low_streak_days),
+      rhr_bpm: nullableNumber(row.rhr_bpm),
+      rhr_delta_14d_bpm: nullableNumber(row.rhr_delta_14d_bpm),
+      resp_median_brpm: nullableNumber(row.resp_median_brpm),
+      resp_delta_14d_brpm: nullableNumber(row.resp_delta_14d_brpm),
+      body_battery_peak: nullableNumber(row.body_battery_peak),
+      body_battery_low: nullableNumber(row.body_battery_low),
+      stress_median: nullableNumber(row.stress_median),
+      spo2_median: nullableNumber(row.spo2_median),
+    },
+    training: {
+      load_acute_7d: nullableNumber(row.training_load_acute_7d),
+      load_chronic_28d: nullableNumber(row.training_load_chronic_28d),
+      acwr: nullableNumber(row.training_acwr),
+    },
+    flags,
+    summary,
+  };
+}
+
 /// The volatile state pack: everything that changes through the day.
 export function buildStatePack(
   context: CoachContext,
   extras: Record<string, unknown> = {},
 ): Record<string, unknown> {
+  const body = buildBodySignal(context);
   const unit = useImperial(context) ? "lb" : "kg";
   const name = context.profile.display_name?.trim().split(/\s+/u)[0] ?? null;
   const quiet = {
@@ -807,6 +1019,7 @@ export function buildStatePack(
         nearby_places: context.device.nearby.length,
       }
       : null,
+    ...(body ? { body } : {}),
     ...extras,
   };
 }
@@ -1181,6 +1394,24 @@ export function buildCoachBrief(
     lines.push(
       `${perspective === "review" ? "Also" : "So far"}: ${extras.join("; ")}.`,
     );
+  }
+
+  // Fresh watch recovery signal, kept to one quiet line when present.
+  const body = buildBodySignal(context);
+  if (body && body.state !== "stale") {
+    const summary = body.summary ? listItem(body.summary) : "";
+    if (body.state === "normal" && body.flags.length === 0) {
+      lines.push(
+        summary ? `Recovery: normal (${summary}).` : "Recovery: normal.",
+      );
+    } else {
+      const flagText = body.flags.length ? ` [${body.flags.join(", ")}]` : "";
+      lines.push(
+        summary
+          ? `Recovery: ${body.state}${flagText}; ${summary}.`
+          : `Recovery: ${body.state}${flagText}.`,
+      );
+    }
   }
 
   // Schedule, today and (in the evening) tomorrow.

@@ -45,6 +45,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Shudo uses the camera for meal photos, workout photos and screenshots, and your daily progress check-in photos.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Shudo reads Garmin Connect sleep and heart rate from Apple Health to show them in Body. These readings stay on this iPhone.</string>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
 	<dict>
 		<key>NearbyGrab</key>

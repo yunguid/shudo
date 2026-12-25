@@ -75,6 +75,8 @@ struct BodyScreen: View {
                         }
                         hero.id(BodySection.weight)
                         checkInLine.id(BodySection.hero)
+                        GarminHealthSummary(userID: model.profile.userId)
+                            .id(model.profile.userId)
                         if !snapshot.photoCheckIns.isEmpty {
                             physiqueStrip.id(BodySection.log)
                                 .transition(.ink(reduceMotion: reduceMotion))

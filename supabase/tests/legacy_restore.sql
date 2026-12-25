@@ -208,6 +208,7 @@ values
 \ir ../migrations/20260730041117_weight_checkins_and_micronutrient_reports.sql
 \ir ../migrations/20261006200000_shudo_two.sql
 \ir ../migrations/20261017220125_remove_storage_cleanup_cron_job.sql
+\ir ../migrations/20261225120000_add_garmin_daily_metrics.sql
 
 do $$
 declare
@@ -481,6 +482,8 @@ $$;
 \ir weight_checkins.sql
 
 \ir shudo_two.sql
+
+\ir garmin_daily_metrics.sql
 
 insert into storage.objects (bucket_id, name)
 values

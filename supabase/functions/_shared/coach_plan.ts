@@ -501,13 +501,23 @@ async function sha256Hex(value: string): Promise<string> {
 /// What the day's texts are written from. A slot passing, a text going
 /// out, or a memory version bump changes none of it, so none of them
 /// re-plans the day; a finished meal or workout, a check-in, his own words,
-/// a goal, schedule or settings change, or a new coach day does. Meals and
-/// workouts count once they're finished: the completion re-plans.
+/// a goal, schedule or settings change, morning sleep/HRV recovery state,
+/// or a new coach day does. Intraday heart-rate ticks are deliberately
+/// excluded so they never cause re-plan churn. Meals and workouts count
+/// once they're finished: the completion re-plans.
 export function planFingerprint(
   context: CoachContext,
   slots: PlannedSlot[],
 ): Promise<string> {
   const finished = (row: { status: string }) => row.status === "complete";
+  const optNum = (value: number | string | null | undefined): number | null => {
+    if (value === null || value === undefined || value === "") return null;
+    const parsed = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const todayRecovery =
+    context.garminMetrics.find((row) => row.local_day === context.localDay) ??
+      null;
   return sha256Hex(JSON.stringify({
     v: COACH_PERSONA_VERSION,
     day: context.localDay,
@@ -537,6 +547,17 @@ export function planFingerprint(
     targets: context.targets,
     wellbeing: context.wellbeingHold,
     tomorrow: slots.some((slot) => slot.day === "tomorrow"),
+    ...(todayRecovery
+      ? {
+        body: [
+          todayRecovery.local_day,
+          todayRecovery.state,
+          [...(todayRecovery.flags ?? [])].sort(),
+          optNum(todayRecovery.sleep_minutes),
+          optNum(todayRecovery.hrv_overnight_ms),
+        ],
+      }
+      : {}),
   }));
 }
 

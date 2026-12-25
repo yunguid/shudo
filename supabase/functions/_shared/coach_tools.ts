@@ -6,6 +6,8 @@ import {
   buildStatePack,
   type CoachCheckinRow,
   type CoachContext,
+  type CoachGarminMetricRow,
+  GARMIN_METRIC_COLUMNS,
   KG_PER_LB,
   LB_PER_KG,
   loadCoachContext,
@@ -105,6 +107,7 @@ export const DEFAULT_TOOL_TIMEOUT_MS = 10_000;
 export const COACH_TOOL_STATUS_LABELS: Record<string, string> = {
   answer_open_question: "Making a note…",
   get_day_state: "Checking today's log…",
+  get_recovery_trend: "Checking your recovery trend…",
   get_weight_trend: "Pulling up your weight trend…",
   update_goals: "Running the numbers…",
   update_bio: "Updating your bio…",
@@ -206,6 +209,16 @@ export const COACH_TOOL_DEFINITIONS: BetaToolUnion[] = [
     "get_day_state",
     "Read one day's log: meals with macros, workouts, check-in, targets, and what's left.",
     { local_day: DATE },
+  ),
+  tool(
+    "get_recovery_trend",
+    "Read recent Garmin recovery metrics over a trailing window (7 to 30 days): daily sleep, overnight HRV, resting heart rate, Body Battery, recovery state, and period averages.",
+    {
+      days: {
+        type: "integer",
+        description: "Trailing number of days to read, from 7 to 30.",
+      },
+    },
   ),
   tool(
     "get_weight_trend",
@@ -417,6 +430,73 @@ async function getDayState(
       row.local_day === day && row.role === "coach"
     )
       .slice(-8).map((row) => row.body.slice(0, 280)),
+  };
+  environment.facts.push(result);
+  return ok(result);
+}
+
+async function getRecoveryTrend(
+  environment: CoachToolEnvironment,
+  raw: Record<string, unknown>,
+): Promise<CoachToolResult> {
+  const rawDays = optionalNumber(raw.days);
+  if (rawDays === null) {
+    throw new ToolInputError("days must be an integer between 7 and 30");
+  }
+  const windowDays = Math.min(30, Math.max(7, Math.trunc(rawDays)));
+  const { data, error } = await environment.admin.from("garmin_daily_metrics")
+    .select(GARMIN_METRIC_COLUMNS)
+    .eq("user_id", environment.userId)
+    .gte("local_day", addDays(environment.localDay, -windowDays + 1))
+    .lte("local_day", environment.localDay)
+    .order("local_day", { ascending: true })
+    .limit(30);
+  if (error) throw error;
+  const rows = (data ?? []) as CoachGarminMetricRow[];
+  const optNum = (value: number | string | null | undefined): number | null => {
+    if (value === null || value === undefined || value === "") return null;
+    const parsed = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const average = (values: Array<number | null>): number | null => {
+    const present = values.filter((value): value is number => value !== null);
+    if (present.length === 0) return null;
+    const mean = present.reduce((sum, value) => sum + value, 0) /
+      present.length;
+    return Math.round(mean * 10) / 10;
+  };
+  const days = rows.map((row) => ({
+    day: row.local_day,
+    worn_overnight: row.worn_overnight ?? null,
+    sleep_minutes: optNum(row.sleep_minutes),
+    sleep_score: optNum(row.sleep_score),
+    hrv_overnight_ms: optNum(row.hrv_overnight_ms),
+    hrv_baseline_30d_ms: optNum(row.hrv_baseline_30d_ms),
+    hrv_mad_30d: optNum(row.hrv_mad_30d),
+    rhr_bpm: optNum(row.rhr_bpm),
+    body_battery_peak: optNum(row.body_battery_peak),
+    body_battery_low: optNum(row.body_battery_low),
+    training_acwr: optNum(row.training_acwr),
+    state: row.state,
+    flags: Array.isArray(row.flags) ? row.flags : [],
+    summary: row.summary ?? "",
+  }));
+  const result = {
+    window_days: windowDays,
+    readings: days.length,
+    averages: {
+      sleep_minutes: average(days.map((day) => day.sleep_minutes)),
+      sleep_score: average(days.map((day) => day.sleep_score)),
+      hrv_overnight_ms: average(days.map((day) => day.hrv_overnight_ms)),
+      rhr_bpm: average(days.map((day) => day.rhr_bpm)),
+      body_battery_peak: average(days.map((day) => day.body_battery_peak)),
+      body_battery_low: average(days.map((day) => day.body_battery_low)),
+    },
+    latest: days.at(-1) ?? null,
+    days,
+    note: days.length === 0
+      ? "No synced Garmin recovery data in this window yet."
+      : null,
   };
   environment.facts.push(result);
   return ok(result);
@@ -1017,6 +1097,7 @@ const HANDLERS: Record<
   draft_training_plan: draftTrainingPlanTool,
   find_nearby_food: findNearbyFood,
   get_day_state: getDayState,
+  get_recovery_trend: getRecoveryTrend,
   get_weight_trend: getWeightTrend,
   log_activity_text: logActivityText,
   log_meal_text: logMealText,

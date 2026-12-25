@@ -487,6 +487,14 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/coach_tick/index.ts"
 
+[functions.ingest_garmin]
+enabled = true
+# Called by omarchy-healthd to upsert daily Garmin recovery summaries. Every
+# request must carry x-shudo-garmin-secret; user JWTs are never accepted by
+# this maintenance endpoint.
+verify_jwt = false
+entrypoint = "./functions/ingest_garmin/index.ts"
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 

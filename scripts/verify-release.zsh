@@ -30,6 +30,8 @@ shudo_two_migration="$shudo_repo_root/supabase/migrations/20261006200000_shudo_t
 shudo_two_migration_sha="b8986c30ef07a96a8919207ad55889bfd6b386d9dce19d06d94b89bd404a1a66"
 shudo_cleanup_cron_migration="$shudo_repo_root/supabase/migrations/20261017220125_remove_storage_cleanup_cron_job.sql"
 shudo_cleanup_cron_migration_sha="c2abae1605dc7fd20940726217b1d08b24936f70283c1038deabdf45953c5bd6"
+shudo_garmin_metrics_migration="$shudo_repo_root/supabase/migrations/20261225120000_add_garmin_daily_metrics.sql"
+shudo_garmin_metrics_migration_sha="f46c52c7745ea056fd4d29e3b7763f1ecac5f4f2d9b8d9f6e9ee53590f32c56b"
 shudo_node24_dir="/Users/luke/.nvm/versions/node/v24.16.0/bin"
 shudo_node24_sha="1ee75375e33b94fc34b3b19aede049e11dae90efb63b374dc96d6bdace70c4b8"
 shudo_supabase_cli="/opt/homebrew/Cellar/supabase/2.109.1/bin/supabase"
@@ -72,6 +74,7 @@ verify_migration_sha "$shudo_meal_photos_migration" "$shudo_meal_photos_migratio
 verify_migration_sha "$shudo_weight_checkins_migration" "$shudo_weight_checkins_migration_sha"
 verify_migration_sha "$shudo_two_migration" "$shudo_two_migration_sha"
 verify_migration_sha "$shudo_cleanup_cron_migration" "$shudo_cleanup_cron_migration_sha"
+verify_migration_sha "$shudo_garmin_metrics_migration" "$shudo_garmin_metrics_migration_sha"
 
 cd "$shudo_repo_root"
 git diff --check

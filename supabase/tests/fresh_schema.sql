@@ -26,6 +26,9 @@ $$;
 -- The Shudo 2.0 migration is additive and intentionally safe to replay.
 \ir ../migrations/20261006200000_shudo_two.sql
 \ir ../migrations/20261017220125_remove_storage_cleanup_cron_job.sql
+\ir ../migrations/20261225120000_add_garmin_daily_metrics.sql
+-- The Garmin daily metrics migration is additive and intentionally safe to replay.
+\ir ../migrations/20261225120000_add_garmin_daily_metrics.sql
 
 insert into auth.users (id, email)
 values
@@ -182,6 +185,8 @@ $$;
 \ir weight_checkins.sql
 
 \ir shudo_two.sql
+
+\ir garmin_daily_metrics.sql
 
 -- Streamed previews stay bounded and are replaced/terminalized under the same
 -- attempt fence as the durable processor state.

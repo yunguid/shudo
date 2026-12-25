@@ -223,6 +223,7 @@ required_secret_names=(
   OPENAI_API_KEY
   SHUDO_CLEANUP_SECRET
   SHUDO_WEEKLY_SECRET
+  SHUDO_GARMIN_SECRET
 )
 secrets_json="$(run_supabase secrets list --project-ref "$project_ref" --output-format json)"
 for secret_name in $required_secret_names; do
@@ -253,6 +254,7 @@ maintenance_functions=(
   drain_storage_cleanup
   generate_weekly_summaries
   coach_tick
+  ingest_garmin
 )
 
 allowed_function_slugs_json="$(
@@ -292,6 +294,7 @@ approved_migration_files=(
   20260730041117_weight_checkins_and_micronutrient_reports.sql
   20261006200000_shudo_two.sql
   20261017220125_remove_storage_cleanup_cron_job.sql
+  20261225120000_add_garmin_daily_metrics.sql
 )
 
 approved_migration_hashes=(
@@ -308,6 +311,7 @@ approved_migration_hashes=(
   9077a9d3c2f320b2085552f693e18619df60a60110e981a283dac1f08a73eadf
   b8986c30ef07a96a8919207ad55889bfd6b386d9dce19d06d94b89bd404a1a66
   c2abae1605dc7fd20940726217b1d08b24936f70283c1038deabdf45953c5bd6
+  f46c52c7745ea056fd4d29e3b7763f1ecac5f4f2d9b8d9f6e9ee53590f32c56b
 )
 
 approved_migration_versions=()
@@ -441,7 +445,7 @@ jq -e '
      "process_entry", "onboard_profile", "reanalyze_entry", "resume_entry",
      "coach_chat", "coach_sync", "log_activity", "transcribe"];
   def maintenance:
-    ["drain_storage_cleanup", "generate_weekly_summaries", "coach_tick"];
+    ["drain_storage_cleanup", "generate_weekly_summaries", "coach_tick", "ingest_garmin"];
   (.functions // .) as $all |
   ([$all[] | .slug] | sort) == ((authenticated + maintenance) | sort) and
   ([$all[] |
